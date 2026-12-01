@@ -36,7 +36,8 @@ spec:
         fsGroup: 999
       containers:
         - name: mongo
-          image: mongo:8.0
+          # Pinned: 8.0.37+ starts on Ubuntu 26.04's kernel 7.0 (older 8.x exits with SERVER-121912); bump by hand.
+          image: mongo:8.0.38
           ports:
             - containerPort: 27017
           env:
