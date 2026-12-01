@@ -28,6 +28,12 @@ spec:
       labels:
         app: kochbuch-db
     spec:
+      # Non-root: the root entrypoint's chown needs ptrace on PID 1, which Ubuntu 26.04's AppArmor denies.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
       containers:
         - name: mongo
           image: mongo:8.0
