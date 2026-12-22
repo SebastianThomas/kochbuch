@@ -9,7 +9,11 @@
             <label for="file">Datei auswählen</label>
           </td>
           <td>
-            <input type="file" ref="file" />
+            <input
+              type="file"
+              ref="file"
+              accept="image/jpeg,image/png,image/gif,image/webp,image/avif"
+            />
           </td>
         </tr>
         <tr>
@@ -24,6 +28,7 @@
     <div v-if="!loggedIn">
       <p>Sie sind nicht eingeloggt; loggen Sie sich ein; dann können Sie ein Bild hochladen.</p>
     </div>
+    <p class="error" v-if="error">{{ error }}</p>
     <p class="message">{{ message }}</p>
 
     <!--<form enctype="multipart/form-data">
@@ -81,6 +86,7 @@ export default {
   computed: { ...mapGetters(['loggedIn']) },
   methods: {
     async submitFile() {
+      this.error = '';
       this.message = 'Bitte kurz warten, das Bild wird gerade hochgeladen. ';
 
       this.image = this.$refs.file.files[0];
@@ -89,7 +95,8 @@ export default {
         await ImageService.addPicture(this.$route.params.recipeId, this.image);
         this.$router.push({ name: 'Home' });
       } catch (err) {
-        this.error = 'Dieses Bild konnte leider nicht hochgeladen werden. Übersteigt es die Maximalgröße?'
+        this.message = ''
+        this.error = 'Dieses Bild konnte leider nicht hochgeladen werden. Erlaubt sind JPEG, PNG, GIF, WebP und AVIF bis 15 MB.'
         console.error('Image not uploaded:')
         console.error(err)
       }

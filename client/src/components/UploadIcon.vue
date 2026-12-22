@@ -9,7 +9,7 @@
             <label for="file">Datei auswählen</label>
           </td>
           <td>
-            <input type="file" ref="file" />
+            <input type="file" ref="file" accept="image/png" />
           </td>
         </tr>
         <tr>
@@ -21,6 +21,7 @@
         </tr>
       </table>
     </form>
+    <p class="error" v-if="error">{{ error }}</p>
     <p class="message">{{ message }}</p>
   </div>
 </template>
@@ -39,12 +40,19 @@ export default {
   },
   methods: {
     async submitFile() {
+      this.error = '';
       this.message = 'Bitte kurz warten, das Bild wird gerade hochgeladen. ';
 
       this.image = this.$refs.file.files[0];
 
-      await IconService.addPicture(this.image);
-      this.$router.push({ name: 'Home' });
+      try {
+        await IconService.addPicture(this.image);
+        this.$router.push({ name: 'Home' });
+      } catch (err) {
+        console.log(err);
+        this.message = '';
+        this.error = 'Dieses Icon konnte leider nicht hochgeladen werden. Erlaubt ist PNG bis 15 MB.';
+      }
     },
   },
 };

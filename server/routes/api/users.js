@@ -77,7 +77,10 @@ router.post(
     const { username, password1, password2, description, favorites } =
       req.body;
 
-    const errors = validationResult(req).array({ onlyFirstError: true });
+    // Messages only: the full errors carry the typed password, also into the log.
+    const errors = validationResult(req)
+      .formatWith(({ msg }) => msg)
+      .array({ onlyFirstError: true });
     if (errors.length) {
       console.log(errors);
       return res.status(400).json({ success: false, errors });

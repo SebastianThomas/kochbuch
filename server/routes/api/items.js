@@ -1,6 +1,8 @@
 const express = require('express');
 const router = express.Router();
 
+const mongoose = require('mongoose');
+
 const push = require('../../push/push');
 
 // Item Model
@@ -88,15 +90,21 @@ router.delete('/:id', async (req, res) => {
 });
 
 router.patch('/addimage/:id', async (req, res) => {
-  if (!req.body.imageName) {
+  const { imageName } = req.body;
+  const exists =
+    typeof imageName === 'string' &&
+    (await mongoose.connection.db
+      .collection('images.files')
+      .findOne({ filename: imageName }));
+  if (!exists) {
     return res
-      .status(401)
-      .json({ success: false, error: 'No imageName provided' });
+      .status(400)
+      .json({ success: false, error: 'No such image' });
   }
 
   console.log('Patching addimage/:id');
   const oldItem = await Item.findById(req.params.id);
-  const pictures = (oldItem.pictures || []).concat(req.body.imageName);
+  const pictures = (oldItem.pictures || []).concat(imageName);
 
   const updatedDoc = await Item.findByIdAndUpdate(
     req.params.id,

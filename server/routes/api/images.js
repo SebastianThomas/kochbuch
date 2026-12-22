@@ -1,12 +1,11 @@
 const crypto = require('crypto');
-const path = require('path');
 
 const express = require('express');
 const router = express.Router();
 
 const mongoose = require('mongoose');
-const multer = require('multer');
 
+const imageUpload = require('../../imageUpload');
 const push = require('../../push/push');
 
 const BUCKET_NAME = 'images';
@@ -15,15 +14,13 @@ const bucket = () =>
     bucketName: BUCKET_NAME,
   });
 
-const upload = multer({ storage: multer.memoryStorage() });
-
 // Files stored before MongoDB driver 7 have a top-level contentType instead.
 const contentTypeOf = (file) =>
   file.metadata?.contentType || file.contentType || '';
 
 const streamToBucket = (file) =>
   new Promise((resolve, reject) => {
-    const filename = crypto.randomBytes(16).toString('hex') + path.extname(file.originalname);
+    const filename = crypto.randomBytes(16).toString('hex') + file.ext;
     const uploadStream = bucket().openUploadStream(filename, {
       metadata: { contentType: file.mimetype },
     });
@@ -60,6 +57,7 @@ router.get('/image/:id', async (req, res) => {
   }
 
   res.set('Content-Type', contentTypeOf(file));
+  res.set('X-Content-Type-Options', 'nosniff');
   bucket()
     .openDownloadStream(objectId)
     .on('error', () => res.status(500).end())
@@ -79,13 +77,14 @@ router.get('/image/name/:filename', async (req, res) => {
   }
 
   res.set('Content-Type', contentTypeOf(file));
+  res.set('X-Content-Type-Options', 'nosniff');
   bucket()
     .openDownloadStreamByName(req.params.filename)
     .on('error', () => res.status(500).end())
     .pipe(res);
 });
 
-router.post('/', upload.single('file'), async (req, res) => {
+router.post('/', imageUpload(), async (req, res) => {
   const file = await streamToBucket(req.file);
   push.sendPushForEachToImage(
     `Ein neues Bild (Name: ${file.filename}) wurde hochgeladen. `,

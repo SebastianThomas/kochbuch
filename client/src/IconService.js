@@ -33,11 +33,7 @@ class IconService {
     const formData = new FormData();
     formData.append('file', icon);
 
-    try {
-      await axios.post(url, formData);
-    } catch (err) {
-      console.log(err);
-    }
+    await axios.post(url, formData);
   }
 }
 
