@@ -59,6 +59,11 @@
         >{{ this.item.username }}</router-link>
         am {{ this.createdAt }}
       </p>
+      <AdminOnly v-if="ownerDeleted">
+        <p>Das Konto {{ item.username }} gibt es nicht mehr. Admins können dieses Rezept bearbeiten oder löschen.</p>
+        <button @click="editButtonClicked">Bearbeiten</button>
+        <button @click="deleteButtonClicked">Löschen</button>
+      </AdminOnly>
       <hr class="fatHr" />
 
       <div class="table">
@@ -89,6 +94,7 @@ import UserService from '../UserService';
 
 import Ingredients from './recipe/Ingredients.vue';
 import ShowPictures from '../components/ShowPictures.vue';
+import AdminOnly from '../components/AdminOnly.vue';
 
 import { mapGetters, mapActions } from 'vuex';
 
@@ -99,11 +105,30 @@ export default {
   components: {
     Ingredients,
     ShowPictures,
+    AdminOnly,
   },
   computed: {
     ...mapGetters(['user', 'loggedIn']),
     isFavorite() {
       return Boolean(this.user?.favorites.includes(this.item?._id));
+    },
+    // Only admins need to know whether the owner still exists.
+    ownerToCheck() {
+      return this.user?.admin ? this.item?.username : undefined;
+    },
+  },
+  watch: {
+    ownerToCheck: {
+      immediate: true,
+      async handler(username) {
+        if (!username) return;
+        try {
+          const owner = await UserService.getUserByUsername(username);
+          this.ownerDeleted = !owner;
+        } catch (err) {
+          console.log(err);
+        }
+      },
     },
   },
   data() {
@@ -111,6 +136,7 @@ export default {
       // null (not {}) so `v-if="item"` / `v-if="!item"` genuinely gate on
       // "has the recipe loaded yet" instead of always being truthy.
       item: null,
+      ownerDeleted: false,
       error: '',
       message: '',
 

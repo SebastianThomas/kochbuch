@@ -8,16 +8,22 @@ const push = require('../../push/push');
 
 // Item Model
 const Item = require('../../models/Item');
+const User = require('../../models/User');
+
+// Your own recipe; for admins also the recipes of deleted users.
+const mayChange = async (user, item) =>
+  item.username === user.username ||
+  (user.admin && !(await User.exists({ username: item.username })));
 
 // Sets req.item, or answers 404 / 403.
-const ownItem = [
+const changeableItem = [
   requireLogin,
   async (req, res, next) => {
     req.item = await Item.findById(req.params.id);
     if (!req.item) {
       return res.status(404).json({ success: false, error: 'No such recipe' });
     }
-    if (req.item.username !== req.user.username) {
+    if (!(await mayChange(req.user, req.item))) {
       return res.status(403).json({ success: false, error: 'Not allowed' });
     }
     return next();
@@ -64,8 +70,8 @@ router.post('/', requireLogin, async (req, res) => {
 
 // @route   Patch/Update one item
 // @desc    Update an item
-// @access  Own recipe
-router.patch('/:id', ownItem, async (req, res) => {
+// @access  Own recipe, admins: also recipes of deleted users
+router.patch('/:id', changeableItem, async (req, res) => {
   const updatedDoc = await Item.findByIdAndUpdate(
     req.params.id,
     {
@@ -81,8 +87,8 @@ router.patch('/:id', ownItem, async (req, res) => {
 
 // @route   DELETE api/items/:id
 // @desc    Delete item
-// @access  Own recipe
-router.delete('/:id', ownItem, async (req, res) => {
+// @access  Own recipe, admins: also recipes of deleted users
+router.delete('/:id', changeableItem, async (req, res) => {
   await Item.findByIdAndDelete(req.params.id);
   res.status(200).json({ success: true });
 });
