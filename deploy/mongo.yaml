@@ -51,13 +51,15 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /data/db
+          # Requests = limits: "Guaranteed", so when memory runs out every other pod is killed first.
           resources:
-            requests: { cpu: 50m, memory: 192Mi }
-            limits: { memory: 640Mi }
+            requests: { cpu: 500m, memory: 512Mi }
+            limits: { cpu: 500m, memory: 512Mi }
           livenessProbe:
             exec: { command: ["mongosh", "--quiet", "--eval", "db.adminCommand('ping')"] }
             initialDelaySeconds: 20
             periodSeconds: 30
+            timeoutSeconds: 10     # mongosh alone needs about 1 s of CPU to start
   volumeClaimTemplates:
     - metadata:
         name: data
