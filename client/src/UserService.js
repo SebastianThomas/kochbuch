@@ -53,6 +53,10 @@ class UserService {
     return data;
   }
 
+  static deleteUser(id) {
+    return axios.delete(`${url}${id}`);
+  }
+
   static updateDescription(id, description) {
     return axios.patch(`${url}${id}/description`, {
       description: description.trim(),

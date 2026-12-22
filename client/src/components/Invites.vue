@@ -1,16 +1,15 @@
 <template>
   <div class="container">
-    <h3>Einladungen</h3>
+    <h3>Einladungen und Benutzer</h3>
 
     <p class="error" v-if="error">{{ error }}</p>
 
-    <p v-if="!user?.admin">Nur Admins können jemanden einladen.</p>
-
-    <div v-if="user?.admin">
+    <AdminOnly>
+      <h4>Jemanden einladen</h4>
       <p>Mit einem Einladungscode kann sich genau eine Person registrieren.</p>
       <button @click="createInvite">Einladungscode erstellen</button>
 
-      <div v-if="invite" class="invite">
+      <div v-if="invite" class="link">
         <p>Code: <code>{{ invite.code }}</code></p>
         <p>
           Oder als Link:
@@ -20,27 +19,32 @@
       </div>
 
       <h4>Wer hat wen eingeladen?</h4>
-      <p>Passwort vergessen? Der Link gilt einmal und 24 Stunden lang.</p>
-      <ul class="network">
-        <li
-          v-for="entry in network"
-          :key="entry._id"
-          :style="{ marginLeft: `${entry.depth * 1.5}rem` }"
-        >
-          <router-link
-            :to="{ name: 'User', params: { username: entry.username } }"
-            class="router-links noMargin"
-          >{{ entry.username }}</router-link>
-          <button @click="createReset(entry)">Passwort-Link</button>
-          <div v-if="reset?.userId === entry._id" class="invite">
-            <p>
-              Link für {{ entry.username }}, gültig bis {{ validUntil(reset) }}:
-              <a :href="linkTo('ResetPassword', reset)" class="router-links noMargin">{{ linkTo('ResetPassword', reset) }}</a>
-            </p>
-          </div>
-        </li>
+      <p>
+        Passwort vergessen? Der Passwort-Link gilt einmal und 24 Stunden lang.
+      </p>
+      <p class="message" v-if="message">{{ message }}</p>
+      <ul class="tree">
+        <InviteTree v-for="root in roots" :key="root._id" :person="root" :users="users">
+          <template #default="{ person }">
+            <div class="person">
+              <router-link
+                :to="{ name: 'User', params: { username: person.username } }"
+                class="router-links name"
+              >{{ person.username }}</router-link>
+              <span v-if="person.admin" class="role">Admin</span>
+              <span class="actions">
+                <button @click="createReset(person)">Passwort-Link</button>
+                <button v-if="!person.admin" class="delete" @click="deleteUser(person)">Löschen</button>
+              </span>
+              <p v-if="reset?.userId === person._id" class="link">
+                Link für {{ person.username }}, gültig bis {{ validUntil(reset) }}:
+                <a :href="linkTo('ResetPassword', reset)" class="router-links noMargin">{{ linkTo('ResetPassword', reset) }}</a>
+              </p>
+            </div>
+          </template>
+        </InviteTree>
       </ul>
-    </div>
+    </AdminOnly>
   </div>
 </template>
 
@@ -48,45 +52,32 @@
 import InviteService from '../InviteService';
 import UserService from '../UserService';
 
-import { mapGetters } from 'vuex';
+import AdminOnly from './AdminOnly.vue';
+import InviteTree from './InviteTree.vue';
 
 export default {
   name: 'Invites',
+  components: {
+    AdminOnly,
+    InviteTree,
+  },
   data() {
     return {
       invite: null,
       reset: null,
       users: [],
       error: '',
+      message: '',
     };
   },
   computed: {
-    ...mapGetters(['user']),
-    // Everyone below the user who invited them, with their depth in the tree
-    network() {
-      const isRoot = user => user.invited_by === user._id;
-      const withInvited = (user, depth) => [
-        { ...user, depth },
-        ...this.users
-          .filter(other => other.invited_by === user._id && !isRoot(other))
-          .flatMap(other => withInvited(other, depth + 1)),
-      ];
-      return this.users.filter(isRoot).flatMap(user => withInvited(user, 0));
+    // The first admin was invited by nobody and points to itself.
+    roots() {
+      return this.users.filter(user => user.invited_by === user._id);
     },
   },
-  watch: {
-    // After a reload the user arrives later than this page.
-    user: {
-      immediate: true,
-      async handler(user) {
-        if (!user?.admin) return;
-        try {
-          this.users = await InviteService.getNetwork();
-        } catch (err) {
-          this.error = err.message;
-        }
-      },
-    },
+  created() {
+    this.run(this.loadUsers);
   },
   methods: {
     linkTo(name, { code }) {
@@ -99,34 +90,94 @@ export default {
         timeStyle: 'short',
       });
     },
-    async createReset({ _id }) {
+    async run(action) {
       this.error = '';
+      this.message = '';
       try {
-        this.reset = { userId: _id, ...(await UserService.createReset(_id)) };
+        await action();
       } catch (err) {
         this.error = err.message;
       }
     },
-    async createInvite() {
-      this.error = '';
-      try {
+    async loadUsers() {
+      this.users = await InviteService.getNetwork();
+    },
+    createInvite() {
+      return this.run(async () => {
         this.invite = await InviteService.createInvite();
-      } catch (err) {
-        this.error = err.message;
-      }
+      });
+    },
+    createReset({ _id }) {
+      return this.run(async () => {
+        this.reset = { userId: _id, ...(await UserService.createReset(_id)) };
+      });
+    },
+    deleteUser({ _id, username }) {
+      const question = `${username} wirklich löschen? Das lässt sich nicht rückgängig machen. Die Rezepte von ${username} bleiben erhalten.`;
+      if (!window.confirm(question)) return null;
+
+      return this.run(async () => {
+        await UserService.deleteUser(_id);
+        await this.loadUsers();
+        this.message = `${username} wurde gelöscht.`;
+      });
     },
   },
 };
 </script>
 
 <style scoped>
-.invite {
+h4 {
+  margin-top: 1.5rem;
+}
+
+.link {
   overflow-wrap: anywhere;
 }
 
-.network {
-  width: fit-content;
-  margin: 0 auto;
+.tree {
+  margin: 0;
+  padding: 0;
   text-align: left;
+}
+
+.person {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  margin: 0;
+  padding: 0.25rem 0.75rem;
+  border: 2px solid var(--textColor);
+  border-radius: 0.5rem;
+  background-color: #ffffff;
+}
+
+.person .name {
+  flex: 1;
+  min-width: 7rem;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.person .link {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.role {
+  padding: 0.1rem 0.5rem;
+  border-radius: 0.25rem;
+  background-color: #a33a0a;
+  color: #ffffff;
+  font-size: 0.85rem;
+}
+
+.actions {
+  white-space: nowrap;
+}
+
+.delete {
+  color: #a30000;
 }
 </style>

@@ -14,7 +14,7 @@ const MAX_AGE = 7 * 24 * 60 * 60 * 1000;
 // @desc    Who invited whom
 // @access  Admin
 router.get('/network', requireAdmin, async (req, res) => {
-  res.json(await User.find().select('username invited_by').sort({ _id: 1 }));
+  res.json(await User.find().select('username invited_by admin').sort({ _id: 1 }));
 });
 
 // @route   POST api/invites

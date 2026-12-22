@@ -1,5 +1,7 @@
 import { createRouter, createWebHashHistory } from 'vue-router';
 
+import store from '../store';
+
 import Home from '../views/Home.vue';
 
 import Offline from '../components/Offline.vue';
@@ -61,6 +63,7 @@ const routes = [
     path: '/invites',
     name: 'Invites',
     component: Invites,
+    meta: { admin: true },
   },
   {
     path: '/reset',
@@ -181,14 +184,19 @@ const router = createRouter({
   routes,
 });
 
-router.beforeEach((to, from, next) => {
+router.beforeEach(async (to, from) => {
   if (from.name != null) {
     document.documentElement.style.setProperty('--color1', '008, 126, 126, 1');
     document.documentElement.style.setProperty('--color2', '102, 228, 228, 1');
     document.documentElement.style.setProperty('--textColor', '#2c3e50');
   }
 
-  next();
+  if (to.meta.admin) {
+    // After a reload the user is not known yet, so ask the server.
+    await store.dispatch('fetchUser').catch((err) => console.log(err));
+    if (!store.getters.user?.admin) return { name: 'Home' };
+  }
+  return true;
 });
 
 export default router;

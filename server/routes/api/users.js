@@ -16,6 +16,7 @@ const push = require('../../push/push');
 const rateLimit = require('../../rateLimit');
 
 const Invite = require('../../models/Invite');
+const Item = require('../../models/Item');
 
 // User Model
 const User = require('../../models/User');
@@ -146,7 +147,8 @@ router.post(
   async (req, res) => {
     const { username, password1, description, inviteCode } = req.body;
 
-    if (await User.exists({ username })) {
+    // Recipes of a deleted user stay: their name must not get a new owner.
+    if ((await User.exists({ username })) || (await Item.exists({ username }))) {
       return res.status(409).json({
         success: false,
         errors: [`There is already a user with the username ${username}; please try an other one!`],
@@ -255,21 +257,33 @@ router.patch('/removeFavorite/:id', ownAccount, recipeId, validate, async (req, 
 });
 
 // @route   DELETE api/users/:id
-// @desc    Delete user
-// @access  Own account
-router.delete('/:id', ownAccount, async (req, res) => {
-  if (req.user.admin) {
+// @desc    Delete user; the recipes stay
+// @access  Own account, admins: everyone but admins
+router.delete('/:id', requireLogin, async (req, res) => {
+  const isOwn = req.params.id === req.user.id;
+  if (!isOwn && !req.user.admin) {
+    return res.status(403).json({ success: false, error: 'Not allowed' });
+  }
+
+  const user = await User.findById(req.params.id);
+  if (!user) {
+    return res.status(404).json({ success: false, error: 'No such user' });
+  }
+  if (user.admin) {
     return res.status(403).json({ success: false, error: 'Admins cannot be deleted' });
   }
 
   // Keeps the network connected.
   await User.updateMany(
-    { invited_by: req.user._id },
-    { invited_by: req.user.invited_by },
+    { invited_by: user._id },
+    { invited_by: user.invited_by },
   );
-  await User.findByIdAndDelete(req.user._id);
-  await endAllSessions(req.user);
-  await endSession(req, res);
+  await User.findByIdAndDelete(user._id);
+  await endAllSessions(user);
+  await deleteResets(user);
+  await Invite.deleteMany({ invited_by: user._id });
+  if (isOwn) await endSession(req, res);
+  console.log(`User ${user.username} deleted by ${req.user.username}`);
   return res.status(200).json({ success: true });
 });
 
