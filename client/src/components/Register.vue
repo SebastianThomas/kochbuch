@@ -29,6 +29,14 @@
           <input type="password" id="password-control" placeholder="Passwort" v-model="password2" />
         </td>
       </tr>
+      <tr>
+        <td>
+          <label for="invite-code">Einladungscode:</label>
+        </td>
+        <td>
+          <input type="text" id="invite-code" placeholder="Einladungscode" autocomplete="off" v-model="inviteCode" />
+        </td>
+      </tr>
       <button @click="register">Registrieren</button>
     </table>
   </div>
@@ -44,30 +52,33 @@ export default {
       username: '',
       password1: '',
       password2: '',
-      description: '',
+      inviteCode: this.$route.query.code ?? '', // from an invite link
       error: '',
     };
   },
   methods: {
     async register() {
-      await UserService.insertUser(
-        this.username,
-        this.password1,
-        this.password2,
-        this.description,
-      )
+      await UserService.insertUser({
+        username: this.username,
+        password1: this.password1,
+        password2: this.password2,
+        inviteCode: this.inviteCode,
+      })
         .then(response => {
           if (response.status - 200 > 100) {
             this.error = `Fehler: \nStatuscode: ${response.status}\nFehler: ${response}`;
           } else {
             this.$router.push({ name: 'Login' });
-            this.$router.go();
           }
         })
         .catch(err => {
           console.log(err);
           this.error =
-            'Sollten die beiden Passwörter gleich sein, ist der Benutzername bereits vergeben!';
+            {
+              400: 'Bitte alles ausfüllen; die beiden Passwörter müssen gleich sein!',
+              403: 'Der Einladungscode ist falsch, abgelaufen oder schon benutzt!',
+              409: 'Der Benutzername ist bereits vergeben!',
+            }[err.response?.status] ?? err.message;
         });
     },
   },

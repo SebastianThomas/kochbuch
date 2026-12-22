@@ -5,6 +5,7 @@ const router = express.Router();
 
 const mongoose = require('mongoose');
 
+const { requireLogin } = require('../../auth');
 const imageUpload = require('../../imageUpload');
 
 const BUCKET_NAME = 'icons';
@@ -85,7 +86,7 @@ router.get('/icon/name/:filename', async (req, res) => {
     .pipe(res);
 });
 
-router.post('/', imageUpload(['image/png']), async (req, res) => {
+router.post('/', requireLogin, imageUpload(['image/png']), async (req, res) => {
   const file = await streamToBucket(req.file);
   console.log('Posted');
   res.json({ file });

@@ -4,9 +4,11 @@ const Schema = mongoose.Schema;
 // Create Schema
 const UserSchema = new Schema(
   {
+    // Unique: recipes belong to a username.
     username: {
       type: String,
       required: true,
+      unique: true,
     },
     password: {
       type: String,
@@ -19,6 +21,15 @@ const UserSchema = new Schema(
     favorites: {
       type: Array,
       required: true,
+    },
+    // The first admin points to itself.
+    invited_by: {
+      type: Schema.Types.ObjectId,
+      required: true,
+    },
+    admin: {
+      type: Boolean,
+      default: false,
     },
   },
   {

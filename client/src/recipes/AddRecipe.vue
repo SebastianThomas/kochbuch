@@ -150,8 +150,6 @@
 <script>
 import ItemService from '../ItemService';
 
-import { mapGetters } from 'vuex';
-
 export default {
   name: 'AddRecipe',
   data() {
@@ -169,7 +167,6 @@ export default {
       error: '',
     };
   },
-  computed: mapGetters(['user']),
   created() {
     document.addEventListener('keypress', event => this.keyListener(event));
   },
@@ -202,18 +199,16 @@ export default {
         this.ingredients,
         this.description,
         this.recipeType,
-        this.user.username,
       )
         .then(response => {
           if (response.status - 200 > 100) {
             this.error = `Fehler: \nStatuscode: ${response.status}\nFehler: ${response}`;
           } else {
             this.$router.push({ name: 'Home' });
-            this.$router.go();
           }
         })
         .catch(err => {
-          this.error = err;
+          this.error = err.message;
         });
     },
     addIngredient() {

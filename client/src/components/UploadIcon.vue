@@ -2,7 +2,8 @@
   <div class="container">
     <h3>Icon uploaden</h3>
 
-    <form enctype="multipart/form-data" @submit.prevent="submitFile">
+    <p v-if="!loggedIn">Sie sind nicht eingeloggt; loggen Sie sich ein; dann können Sie ein Icon hochladen.</p>
+    <form enctype="multipart/form-data" @submit.prevent="submitFile" v-if="loggedIn">
       <table>
         <tr>
           <td>
@@ -29,6 +30,8 @@
 <script>
 import IconService from '../IconService';
 
+import { mapGetters } from 'vuex';
+
 export default {
   name: 'UploadIcon',
   data() {
@@ -38,6 +41,7 @@ export default {
       message: '',
     };
   },
+  computed: mapGetters(['loggedIn']),
   methods: {
     async submitFile() {
       this.error = '';

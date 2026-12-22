@@ -10,6 +10,7 @@ import UpdateUser from '../components/UpdateUser.vue';
 import UpdatePassword from '../components/updateUser/UpdatePassword.vue';
 import UpdateDescription from '../components/updateUser/UpdateDescription.vue';
 import User from '../components/users/User.vue';
+import Invites from '../components/Invites.vue';
 
 import SearchRecipes from '../recipes/SearchRecipes.vue';
 import BrowseRecipes from '../recipes/BrowseRecipes.vue';
@@ -54,6 +55,11 @@ const routes = [
     path: '/register',
     name: 'Register',
     component: Register,
+  },
+  {
+    path: '/invites',
+    name: 'Invites',
+    component: Invites,
   },
   {
     path: '/update',

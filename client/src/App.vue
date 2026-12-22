@@ -26,21 +26,13 @@ export default {
     Navbar,
   },
   mounted() {
-    // this.fetchRecipes();
-    if (sessionStorage) {
-      if (sessionStorage.username) this.fetchUser(sessionStorage.username);
-    }
-  },
-  updated() {
-    if (sessionStorage) {
-      if (sessionStorage.username) this.fetchUser(sessionStorage.username);
-    }
+    this.fetchUser().catch(err => console.log(err));
   },
   data() {
     return {};
   },
   methods: {
-    ...mapActions(['fetchRecipes', 'fetchUser']),
+    ...mapActions(['fetchUser']),
   },
 };
 </script>

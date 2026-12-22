@@ -2,63 +2,30 @@ import UserService from '../../UserService';
 
 const state = {
   user: null,
-  loggedIn: false,
 };
 
 const getters = {
   user: (state) => state.user,
-  loggedIn: (state) => state.loggedIn,
+  loggedIn: (state) => state.user !== null,
 };
 
 const actions = {
-  login({ commit }, username) {
-    return new Promise((resolve, reject) => {
-      if (username === '') {
-        commit('setUser', null);
-        resolve(null);
-      } else {
-        UserService.getUserByUsername(username)
-          .then((gotUser) => {
-            commit('setUser', gotUser[0]);
-            resolve(gotUser[0]);
-          })
-          .catch((err) => reject(err));
-      }
-    });
+  async login({ commit }, { username, password }) {
+    commit('setUser', await UserService.login(username, password));
   },
-  logout({ commit }) {
+  async logout({ commit }) {
+    await UserService.logout();
     commit('setUser', null);
   },
-  fetchUser({ commit }, username) {
-    return new Promise((resolve, reject) => {
-      if (username === '') {
-        commit('setUser', null);
-        resolve(null);
-      } else {
-        UserService.getUserByUsername(username)
-          .then((gotUser) => {
-            commit('setUser', gotUser[0]);
-            resolve(gotUser[0]);
-          })
-          .catch((err) => reject(err));
-      }
-    });
+  // The session cookie decides who is logged in, so ask the server.
+  async fetchUser({ commit }) {
+    commit('setUser', await UserService.getMe());
   },
 };
 
 const mutations = {
   setUser: (state, user) => {
-    if (user === null) {
-      state.user = null;
-      state.loggedIn = false;
-      sessionStorage.username = '';
-      sessionStorage.user = null;
-    } else {
-      state.user = user;
-      state.loggedIn = true;
-      sessionStorage.username = state.user.username;
-      sessionStorage.user = state.user;
-    }
+    state.user = user;
   },
 };
 

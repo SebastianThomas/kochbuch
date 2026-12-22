@@ -12,10 +12,17 @@ const images = require('./routes/api/images');
 const icons = require('./routes/api/icons');
 const send = require('./routes/api/send');
 const subscribe = require('./routes/api/subscribe');
+const invites = require('./routes/api/invites');
+
+const migrateInvites = require('./migrations/invites');
 
 const app = express();
 
 app.use(express.json());
+app.use((req, res, next) => {
+  req.body ??= {}; // undefined when nothing was sent
+  next();
+});
 app.use(cors());
 
 // DB Config
@@ -26,6 +33,7 @@ const connect = () =>
   mongoose
     .connect(db)
     .then(() => console.log('MongoDB Connected'))
+    .then(migrateInvites)
     .catch((err) => {
       console.log(err);
       setTimeout(connect, 5000);
@@ -40,6 +48,7 @@ app.use('/api/icons', icons);
 
 app.use('/api/send', send);
 app.use('/api/subscribe', subscribe);
+app.use('/api/invites', invites);
 
 // Handle production
 if (process.env.NODE_ENV === 'production') {

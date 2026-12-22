@@ -10,7 +10,7 @@
           <label for="username">Benutzername:</label>
         </td>
         <td>
-          <p id="username">{{ username }}</p>
+          <p id="username">{{ user?.username }}</p>
         </td>
       </tr>
       <tr width="100%">
@@ -32,48 +32,43 @@
 <script>
 import UserService from '../../UserService';
 
+import { mapGetters } from 'vuex';
+
 export default {
-  name: 'UpdateUser',
+  name: 'UpdateDescription',
   data() {
     return {
-      user: {},
-      username: sessionStorage.username,
       description: '',
       error: '',
     };
   },
-  async created() {
-    try {
-      const userArray = await UserService.getUserByUsername(this.username);
-      this.user = userArray[0];
-
-      if (this.item === null) {
-        this.error = `Der Benutzer mit der id ${this.route.params.id} existiert nicht (mehr)!`;
-      } else {
-        this.description = this.user.description;
-      }
-    } catch (err) {
-      this.error = err.message;
-    }
+  computed: mapGetters(['user']),
+  watch: {
+    // After a reload the user arrives later than this page.
+    user: {
+      immediate: true,
+      handler(user) {
+        if (user) this.description = user.description ?? '';
+      },
+    },
   },
-  mounted() {},
   methods: {
     async updateUser() {
-      await UserService.updateDescription(this.username, this.description)
+      await UserService.updateDescription(this.user?._id, this.description)
         .then(response => {
           if (response.status - 200 > 100) {
             this.error = `Fehler: \nStatuscode: ${response.status}\nFehler: ${response}`;
           } else {
+            this.$store.commit('setUser', response.data);
             this.$router.push({
               name: 'User',
-              params: { username: this.username },
+              params: { username: this.user.username },
             });
-            this.$router.go();
           }
         })
         .catch(err => {
           console.log(err);
-          this.error = 'Die beiden Passwörter müssen gleich sein!';
+          this.error = err.message;
         });
     },
   },

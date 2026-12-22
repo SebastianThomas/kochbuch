@@ -5,6 +5,7 @@ const router = express.Router();
 
 const mongoose = require('mongoose');
 
+const { requireLogin } = require('../../auth');
 const imageUpload = require('../../imageUpload');
 const push = require('../../push/push');
 
@@ -84,7 +85,7 @@ router.get('/image/name/:filename', async (req, res) => {
     .pipe(res);
 });
 
-router.post('/', imageUpload(), async (req, res) => {
+router.post('/', requireLogin, imageUpload(), async (req, res) => {
   const file = await streamToBucket(req.file);
   push.sendPushForEachToImage(
     `Ein neues Bild (Name: ${file.filename}) wurde hochgeladen. `,

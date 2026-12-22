@@ -10,7 +10,7 @@
           <label for="username">Benutzername:</label>
         </td>
         <td>
-          <p id="username">{{ username }}</p>
+          <p id="username">{{ user?.username }}</p>
         </td>
       </tr>
       <tr>
@@ -42,33 +42,23 @@
 <script>
 import UserService from '../../UserService';
 
+import { mapGetters } from 'vuex';
+
 export default {
-  name: 'UpdateUser',
+  name: 'UpdatePassword',
   data() {
     return {
-      user: {},
-      username: sessionStorage.username,
       password1: '',
       password2: '',
       error: '',
     };
   },
-  async created() {
-    document.addEventListener('keypress', event => this.keyListener(event));
-
-    try {
-      const userArray = await UserService.getUserByUsername(this.username);
-      this.user = userArray[0];
-
-      if (this.item === null) {
-        this.error = `Der Benutzer mit der id ${this.route.params.id} existiert nicht (mehr)!`;
-      }
-    } catch (err) {
-      this.error = err.message;
-    }
+  computed: mapGetters(['user']),
+  created() {
+    document.addEventListener('keypress', this.keyListener);
   },
   unmounted() {
-    document.removeEventListener('keypress', event => this.keyListener(event));
+    document.removeEventListener('keypress', this.keyListener);
   },
   methods: {
     keyListener(event) {
@@ -80,7 +70,7 @@ export default {
 
     async updateUser() {
       await UserService.updatePassword(
-        this.username,
+        this.user?._id,
         this.password1,
         this.password2,
       )
@@ -90,14 +80,16 @@ export default {
           } else {
             this.$router.push({
               name: 'User',
-              params: { username: this.username },
+              params: { username: this.user.username },
             });
-            this.$router.go();
           }
         })
         .catch(err => {
           console.log(err);
-          this.error = 'Die beiden Passwörter müssen gleich sein!';
+          this.error =
+            err.response?.status === 400
+              ? 'Die beiden Passwörter müssen gleich sein!'
+              : err.message;
         });
     },
   },

@@ -14,10 +14,10 @@ const actions = {
 
     commit('setRecipes', response);
   },
-  async deleteRecipe({ commit }, params) {
-    await ItemService.deleteItem(params.id, params.username);
+  async deleteRecipe({ commit }, id) {
+    await ItemService.deleteItem(id);
 
-    commit('removeRecipe', params.id);
+    commit('removeRecipe', id);
   },
 };
 

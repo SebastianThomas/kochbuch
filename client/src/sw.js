@@ -11,8 +11,15 @@ const apiCache = () =>
     plugins: [new CacheableResponsePlugin({ statuses: [0, 200, 201, 202, 203, 204] })],
   });
 
-['items/', 'icons/', 'images/', 'users/'].forEach((path) => {
+['items/', 'icons/', 'images/'].forEach((path) => {
   registerRoute(new RegExp(path), apiCache(), 'GET');
+});
+
+self.addEventListener('activate', (event) => {
+  // Older versions cached the user list, which contained password hashes.
+  event.waitUntil(
+    caches.open('v2').then((cache) => cache.delete('/api/users/')),
+  );
 });
 
 self.addEventListener('push', (event) => {

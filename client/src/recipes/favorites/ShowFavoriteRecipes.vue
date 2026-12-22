@@ -16,50 +16,30 @@ import ShowRecipes from '../ShowRecipes.vue';
 import { mapGetters, mapActions } from 'vuex';
 
 export default {
-  name: 'SearchRecipes',
+  name: 'ShowFavoriteRecipes',
   data() {
     return {
-      items: [],
-      keywords: '',
       error: '',
     };
   },
   components: {
     ShowRecipes,
   },
-  created() {
-    if (sessionStorage) {
-      if (sessionStorage.username) this.fetchUser(sessionStorage.username);
-    }
-    if (sessionStorage === null) {
-      this.$router.push({ name: 'Login' });
-    }
-    this.getRequestedItems();
-  },
-  computed: mapGetters(['user', 'loggedIn', 'recipes']),
-  methods: {
-    async getRequestedItems() {
-      try {
-        await this.fetchRecipes();
-        this.items = this.recipes.filter(el =>
-          this.user.favorites.includes(el._id.toString()),
-        );
-      } catch (err) {
-        this.error = err.message;
-      }
+  computed: {
+    ...mapGetters(['user', 'recipes']),
+    items() {
+      const favorites = this.user?.favorites ?? [];
+      return this.recipes.filter(recipe => favorites.includes(recipe._id));
     },
-    ...mapActions(['fetchRecipes', 'fetchUser']),
   },
-  mounted() {
-    if (sessionStorage) {
-      if (sessionStorage.username) this.fetchUser(sessionStorage.username);
+  async created() {
+    try {
+      await this.fetchRecipes();
+    } catch (err) {
+      this.error = err.message;
     }
   },
-  updated() {
-    if (sessionStorage) {
-      if (sessionStorage.username) this.fetchUser(sessionStorage.username);
-    }
-  },
+  methods: mapActions(['fetchRecipes']),
 };
 </script>
 

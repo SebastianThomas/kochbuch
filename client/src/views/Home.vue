@@ -14,7 +14,7 @@
           <div class="home">
             <h3 class="hello" v-if="loggedIn">
               Herzlich Willkommen
-              {{ username }}!
+              {{ user.username }}!
             </h3>
             <h3 class="hello" v-if="!loggedIn">Herzlich Willkommen!</h3>
             <i>Hier sind alle Rezepte durch mindestens einmaliges Kochen oder Backen geprüft.</i>
@@ -71,18 +71,11 @@ export default {
       showImages: window.innerWidth > 500,
       imgWidth: window.innerWidth < 600 ? '100%' : '15%',
 
-      username: '',
       error: '',
     };
   },
-  beforeMount() {
-    this.username = sessionStorage.username ? sessionStorage.username : '';
-  },
   computed: mapGetters(['user', 'loggedIn', 'recipes']),
   created() {
-    if (sessionStorage) {
-      if (sessionStorage.username) this.fetchUser(sessionStorage.username);
-    }
     this.fetchRecipes();
   },
   components: {
@@ -91,17 +84,7 @@ export default {
     BrowseRecipesShort,
   },
   methods: {
-    ...mapActions(['fetchRecipes', 'fetchUser']),
-  },
-  mounted() {
-    if (sessionStorage) {
-      if (sessionStorage.username) this.fetchUser(sessionStorage.username);
-    }
-  },
-  updated() {
-    if (sessionStorage) {
-      if (sessionStorage.username) this.fetchUser(sessionStorage.username);
-    }
+    ...mapActions(['fetchRecipes']),
   },
 };
 </script>

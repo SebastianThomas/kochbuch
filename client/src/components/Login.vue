@@ -3,6 +3,8 @@
     <div v-if="loggedIn">
       <h3>Logout</h3>
 
+      <p class="error" v-if="error">{{ error }}</p>
+
       <h4>Hallo {{ user.username }}! Sind Sie sicher, dass Sie sich ausloggen möchten?</h4>
 
       <button @click="performLogout" class="logout">Logout</button>
@@ -38,8 +40,6 @@
 </template>
 
 <script>
-import UserService from '../UserService';
-
 import { mapGetters, mapActions } from 'vuex';
 
 export default {
@@ -50,20 +50,14 @@ export default {
       typedUsername: '',
       typedPassword: '',
       error: '',
-
-      // on Logout
-      username: '',
     };
   },
   computed: mapGetters(['user', 'loggedIn']),
   created() {
-    document.addEventListener('keypress', event => this.keyListener(event));
-  },
-  beforeMount() {
-    this.username = this.user === null ? '' : this.user.username;
+    document.addEventListener('keypress', this.keyListener);
   },
   unmounted() {
-    document.removeEventListener('keypress', event => this.keyListener(event));
+    document.removeEventListener('keypress', this.keyListener);
   },
   methods: {
     ...mapActions(['login', 'logout']),
@@ -75,22 +69,31 @@ export default {
       }
     },
 
-    performLogout() {
-      this.logout();
+    async performLogout() {
+      try {
+        await this.logout();
+      } catch (err) {
+        console.log(err);
+        this.error = 'Der Logout hat nicht funktioniert. Bitte noch einmal versuchen!';
+      }
     },
 
     async performLogin() {
       try {
-        await UserService.login(this.typedUsername, this.typedPassword);
-
-        this.login(this.typedUsername);
+        await this.login({
+          username: this.typedUsername,
+          password: this.typedPassword,
+        });
 
         this.$router.push({
           name: 'Home',
         });
       } catch (err) {
         console.log(err);
-        this.error = 'Bitte Benutzernamen und Passwort überprüfen!';
+        this.error =
+          err.response?.status === 429
+            ? 'Zu viele Versuche. Bitte in 15 Minuten noch einmal probieren!'
+            : 'Bitte Benutzernamen und Passwort überprüfen!';
       }
     },
   },

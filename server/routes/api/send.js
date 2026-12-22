@@ -1,7 +1,29 @@
 const express = require('express');
 const router = express.Router();
 
+const { body, validationResult } = require('express-validator');
 const nodemailer = require('nodemailer');
+
+const { requireLogin } = require('../../auth');
+const rateLimit = require('../../rateLimit');
+
+const mailLimit = rateLimit(10, 60 * 60 * 1000);
+
+// Plain strings only: nodemailer reads files and URLs when given an object.
+const checkMail = [
+  requireLogin,
+  body('address').isString().bail().isEmail(),
+  body('subject').isString().isLength({ max: 200 }),
+  (req, res, next) => {
+    if (!validationResult(req).isEmpty()) {
+      return res.status(400).json({ error: 'Invalid mail' });
+    }
+    if (!mailLimit.take(req.user.id)) {
+      return res.status(429).json({ error: 'Too many mails' });
+    }
+    return next();
+  },
+];
 
 // SMTP config for your own mailbox, via env (injected via the k8s secret in
 // production - see deploy/deployment.yaml). No default host: point MAIL_HOST
@@ -23,6 +45,8 @@ const transporter = isConfigured()
       port: MAIL_PORT,
       secure: MAIL_SECURE,
       auth: { user: MAIL_USER, pass: MAIL_PASS },
+      disableFileAccess: true,
+      disableUrlAccess: true,
     })
   : null;
 
@@ -65,21 +89,19 @@ router.get('/', (req, res) => {
 
 // @route   POST api/send/plain
 // @desc    Send a plain-text email
-// @access  Public
-router.post('/plain', (req, res) => {
-  console.log('In post');
+// @access  Logged in
+router.post('/plain', checkMail, (req, res) => {
   send(res, {
     address: req.body.address,
     subject: req.body.subject,
-    text: req.body.content,
+    text: `${req.body.content}`,
   });
 });
 
 // @route   POST api/send/html
 // @desc    Send an HTML email
-// @access  Public
-router.post('/html', (req, res) => {
-  console.log('In post');
+// @access  Logged in
+router.post('/html', checkMail, (req, res) => {
   send(res, {
     address: req.body.address,
     subject: req.body.subject,

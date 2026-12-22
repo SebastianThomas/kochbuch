@@ -100,7 +100,12 @@ export default {
     Ingredients,
     ShowPictures,
   },
-  computed: { ...mapGetters(['user', 'loggedIn']) },
+  computed: {
+    ...mapGetters(['user', 'loggedIn']),
+    isFavorite() {
+      return Boolean(this.user?.favorites.includes(this.item?._id));
+    },
+  },
   data() {
     return {
       // null (not {}) so `v-if="item"` / `v-if="!item"` genuinely gate on
@@ -108,8 +113,6 @@ export default {
       item: null,
       error: '',
       message: '',
-
-      isFavorite: false,
 
       date: Date.now(),
 
@@ -124,21 +127,16 @@ export default {
   methods: {
     ...mapActions(['deleteRecipe', 'fetchUser']),
 
-    favoriteButtonClicked() {
-      if (this.isFavorite) {
-        console.log(`Removing ${this.item._id} from favorites`);
-        UserService.removeFavorite(this.user.username, this.item._id).then(
-          () => {
-            this.fetchUser(sessionStorage.username);
-            this.isFavorite = !this.isFavorite;
-          },
-        );
-      } else {
-        console.log(`Adding ${this.item._id} to favorites`);
-        UserService.addFavorite(this.user.username, this.item._id).then(() => {
-          this.fetchUser(sessionStorage.username);
-          this.isFavorite = !this.isFavorite;
-        });
+    async favoriteButtonClicked() {
+      try {
+        if (this.isFavorite) {
+          await UserService.removeFavorite(this.user._id, this.item._id);
+        } else {
+          await UserService.addFavorite(this.user._id, this.item._id);
+        }
+        await this.fetchUser();
+      } catch (err) {
+        this.error = err.message;
       }
     },
     genpdfButtonClicked() {
@@ -156,17 +154,16 @@ export default {
         params: { id: this.$route.params.id },
       });
     },
-    deleteButtonClicked() {
+    async deleteButtonClicked() {
       if (window.confirm('Wollen Sie dieses Rezept wirklich löschen?')) {
-        const params = {
-          id: this.$route.params.id,
-          username: this.user.username,
-        };
-        this.$store.dispatch('deleteRecipe', params);
-
-        this.$router.push({
-          name: 'BrowseRecipes',
-        });
+        try {
+          await this.deleteRecipe(this.$route.params.id);
+          this.$router.push({
+            name: 'BrowseRecipes',
+          });
+        } catch (err) {
+          this.error = err.message;
+        }
       } else {
         this.error = 'Gute Entscheidung...';
       }
@@ -220,14 +217,6 @@ export default {
       this.date = new Date(this.item.date);
       this.createdAt = `${this.date.getDate()}.${this.date.getMonth() +
         1}.${this.date.getFullYear()}`;
-
-      if (this.loggedIn) {
-        this.fetchUser(sessionStorage.username).then(() => {
-          this.isFavorite = this.user.favorites.includes(
-            this.item._id.toString(),
-          );
-        });
-      }
     } catch (err) {
       console.log('ERR: ' + err);
       this.error = err.message;

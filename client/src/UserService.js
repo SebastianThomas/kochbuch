@@ -1,142 +1,56 @@
 import axios from 'axios';
 
-const url = 'api/users/';
+const url = '/api/users/';
 
-class ItemService {
-  // Get one Item by username
-  static getUserByUsername(username) {
-    return new Promise((resolve, reject) => {
-      axios({
-        method: 'get',
-        url,
-      })
-        .then((res) => {
-          const searchedUser = res.data.filter(
-            (user) => user.username.toString() === username,
-          );
+class UserService {
+  // Public data (username, description) of one user
+  static async getUserByUsername(username) {
+    const { data } = await axios.get(url);
+    return data.find((user) => user.username === username);
+  }
 
-          resolve(searchedUser);
-        })
-        .catch((err) => reject(err));
+  // The logged-in user, or null
+  static async getMe() {
+    try {
+      const { data } = await axios.get(`${url}me`);
+      return data;
+    } catch (err) {
+      if (err.response?.status === 401) return null;
+      throw err;
+    }
+  }
+
+  static async login(username, password) {
+    const { data } = await axios.post(`${url}login`, { username, password });
+    return data;
+  }
+
+  static logout() {
+    return axios.post(`${url}logout`);
+  }
+
+  // Create user
+  static insertUser({ username, password1, password2, inviteCode }) {
+    return axios.post(url, { username, password1, password2, inviteCode });
+  }
+
+  static updatePassword(id, password1, password2) {
+    return axios.patch(`${url}${id}/password`, { password1, password2 });
+  }
+
+  static updateDescription(id, description) {
+    return axios.patch(`${url}${id}/description`, {
+      description: description.trim(),
     });
   }
 
-  // Get one Item
-  static getUserById(id) {
-    return new Promise((resolve, reject) => {
-      axios
-        .get(`${url}${id}`)
-        .then((res) => {
-          resolve(res.data);
-        })
-        .catch((err) => reject(err));
-    });
+  static addFavorite(id, recipeId) {
+    return axios.patch(`${url}favorite/${id}`, { recipeId });
   }
 
-  // Create Item
-  static insertUser(username, password1, password2, description) {
-    username = username.trim();
-    description = description.trim();
-
-    return axios.post(url, {
-      username,
-      password1,
-      password2,
-      description,
-      favorites: [],
-    });
-  }
-
-  // Update Item
-  static async updateUser(username, password1, password2, description) {
-    username = username.trim();
-    description = description.trim();
-
-    const currentUser = await this.getUserByUsername(username);
-
-    const thisUser = currentUser[0];
-
-    return axios.patch(`${url}${thisUser._id}`, {
-      username,
-      password1,
-      password2,
-      description,
-    });
-  }
-
-  static async updatePassword(username, password1, password2) {
-    username = username.trim();
-
-    const currentUser = await this.getUserByUsername(username);
-
-    const thisUser = currentUser[0];
-
-    return axios.patch(`${url}${thisUser._id}/password`, {
-      username,
-      password1,
-      password2,
-    });
-  }
-
-  static async updateDescription(username, description) {
-    username = username.trim();
-    description = description.trim();
-
-    const currentUser = await this.getUserByUsername(username);
-
-    const thisUser = currentUser[0];
-
-    return axios.patch(`${url}${thisUser._id}/description`, {
-      username,
-      description,
-    });
-  }
-
-  static login(username, password) {
-    return axios.post(`${url}login`, {
-      username,
-      password,
-    });
-  }
-
-  static addFavorite(username, recipeId) {
-    return new Promise((resolve, reject) => {
-      this.getUserByUsername(username)
-        .then((user) => {
-          const id = user[0]._id;
-
-          axios.patch(`${url}favorite/${id}`, {
-            recipeId,
-          });
-          resolve();
-        })
-        .catch((err) => {
-          reject(err);
-        });
-    });
-  }
-
-  static removeFavorite(username, recipeId) {
-    return new Promise((resolve, reject) => {
-      this.getUserByUsername(username)
-        .then((user) => {
-          const id = user[0]._id;
-
-          axios.patch(`${url}removeFavorite/${id}`, {
-            recipeId,
-          });
-          resolve();
-        })
-        .catch((err) => {
-          reject(err);
-        });
-    });
-  }
-
-  // Delete Item
-  static deleteUser(id) {
-    return axios.delete(`${url}${id}`);
+  static removeFavorite(id, recipeId) {
+    return axios.patch(`${url}removeFavorite/${id}`, { recipeId });
   }
 }
 
-export default ItemService;
+export default UserService;

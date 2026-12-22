@@ -24,10 +24,10 @@ export default {
   computed: {},
   methods: {
     async getUser() {
-      const returnValue = await UserService.getUserByUsername(
+      const user = await UserService.getUserByUsername(
         this.$route.params.username,
       );
-      return returnValue[0];
+      return user ?? {};
     },
   },
 };

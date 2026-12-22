@@ -146,8 +146,6 @@
 <script>
 import ItemService from '../ItemService';
 
-import { mapGetters } from 'vuex';
-
 export default {
   name: 'EditRecipe',
   data() {
@@ -166,7 +164,6 @@ export default {
       error: '',
     };
   },
-  computed: mapGetters(['user']),
   methods: {
     keyPressOnInput(e) {
       if (e.keyCode === 13) {
@@ -187,7 +184,6 @@ export default {
         this.ingredients,
         this.description,
         this.recipeType,
-        this.user.username,
       )
         .then(response => {
           if (response.status - 200 > 100) {
@@ -197,11 +193,10 @@ export default {
               name: 'Recipe',
               params: { id: this.$route.params.id },
             });
-            this.$router.go();
           }
         })
         .catch(err => {
-          this.error = err;
+          this.error = err.message;
         });
     },
     addIngredient() {

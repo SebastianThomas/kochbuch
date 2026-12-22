@@ -1,6 +1,7 @@
 <template>
   <div class="container">
-    <div>
+    <p v-if="!loggedIn">Sie sind nicht eingeloggt; loggen Sie sich ein; dann können Sie die Liste versenden.</p>
+    <div v-if="loggedIn">
       <table style="margin: auto;">
         <tr>
           <td>
@@ -62,7 +63,7 @@ export default {
     };
   },
   computed: {
-    ...mapGetters(['shoppingList']),
+    ...mapGetters(['shoppingList', 'loggedIn']),
   },
   methods: {
     ...mapActions(['clearShoppingList']),

@@ -126,7 +126,7 @@ class ItemService {
   }
 
   // Create Item
-  static insertItem(title, ingredients, description, recipeType, username) {
+  static insertItem(title, ingredients, description, recipeType) {
     title = title.trim();
     description = description.trim();
 
@@ -135,18 +135,16 @@ class ItemService {
       ingredients,
       description,
       recipeType,
-      username,
     });
   }
 
   // Update Item
-  static updateItem(id, title, ingredients, description, recipeType, username) {
+  static updateItem(id, title, ingredients, description, recipeType) {
     return axios.patch(`${url}${id}`, {
       title,
       ingredients,
       description,
       recipeType,
-      username,
     });
   }
 
@@ -160,12 +158,8 @@ class ItemService {
   }
 
   // Delete Item
-  static deleteItem(id, username) {
-    const body = {
-      data: { username: username },
-    };
-
-    return axios.delete(`${url}${id}`, body);
+  static deleteItem(id) {
+    return axios.delete(`${url}${id}`);
   }
 }
 
