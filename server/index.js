@@ -21,11 +21,16 @@ app.use(cors());
 // DB Config
 const db = process.env.MONGO_URI;
 
-//Connect to DB
-mongoose
-  .connect(db)
-  .then(() => console.log('MongoDB Connected'))
-  .catch((err) => console.log(err));
+//Connect to DB; Mongoose never retries a failed first connection by itself
+const connect = () =>
+  mongoose
+    .connect(db)
+    .then(() => console.log('MongoDB Connected'))
+    .catch((err) => {
+      console.log(err);
+      setTimeout(connect, 5000);
+    });
+connect();
 
 // Use routes
 app.use('/api/items', items);

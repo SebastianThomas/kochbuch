@@ -64,7 +64,7 @@ router.patch('/:id', async (req, res) => {
       username: req.body.username,
       pictures: oldItem.pictures,
     },
-    { new: true },
+    { returnDocument: 'after' },
   );
   res.send(updatedDoc);
 });
@@ -101,7 +101,7 @@ router.patch('/addimage/:id', async (req, res) => {
   const updatedDoc = await Item.findByIdAndUpdate(
     req.params.id,
     { pictures },
-    { new: true },
+    { returnDocument: 'after' },
   );
   res.send(updatedDoc);
 });

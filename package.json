@@ -20,13 +20,13 @@
   "dependencies": {
     "bcryptjs": "^3.0.2",
     "cors": "^2.8.6",
-    "dotenv": "^17.4.2",
+    "dotenv": "^18.0.10",
     "express": "^5.1.0",
     "express-validator": "^7.3.2",
-    "mongoose": "^8.24.4",
+    "mongoose": "^9.13.6",
     "multer": "^2.0.2",
-    "nodemailer": "^9.1.0",
-    "web-push": "^3.6.7"
+    "nodemailer": "^10.6.10",
+    "web-push": "^4.0.0"
   },
   "devDependencies": {
     "nodemon": "^3.1.10"

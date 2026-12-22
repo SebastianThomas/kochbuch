@@ -20,7 +20,7 @@ const applyUserPatch = async (res, oldUser, patch) => {
   }
 
   const updatedDoc = await User.findByIdAndUpdate(oldUser._id, patch, {
-    new: true,
+    returnDocument: 'after',
   });
   return res.status(200).json(updatedDoc);
 };
@@ -172,7 +172,7 @@ router.patch('/favorite/:id', async (req, res) => {
     const updatedDoc = await User.findByIdAndUpdate(
       user._id,
       { favorites },
-      { new: true },
+      { returnDocument: 'after' },
     );
     return res.status(200).json({ success: true, user: updatedDoc });
   } catch (err) {
@@ -202,7 +202,7 @@ router.patch('/removeFavorite/:id', async (req, res) => {
     const updatedDoc = await User.findByIdAndUpdate(
       user._id,
       { favorites },
-      { new: true },
+      { returnDocument: 'after' },
     );
     return res.status(200).json({ success: true, user: updatedDoc });
   } catch (err) {

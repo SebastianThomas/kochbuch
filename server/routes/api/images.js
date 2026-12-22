@@ -17,11 +17,15 @@ const bucket = () =>
 
 const upload = multer({ storage: multer.memoryStorage() });
 
+// Files stored before MongoDB driver 7 have a top-level contentType instead.
+const contentTypeOf = (file) =>
+  file.metadata?.contentType || file.contentType || '';
+
 const streamToBucket = (file) =>
   new Promise((resolve, reject) => {
     const filename = crypto.randomBytes(16).toString('hex') + path.extname(file.originalname);
     const uploadStream = bucket().openUploadStream(filename, {
-      contentType: file.mimetype,
+      metadata: { contentType: file.mimetype },
     });
     uploadStream.on('error', reject);
     uploadStream.on('finish', () => resolve({ filename }));
@@ -51,11 +55,11 @@ router.get('/image/:id', async (req, res) => {
   if (!file) {
     return res.status(404).json({ error: 'File not found' });
   }
-  if (!/image|img/.test(file.contentType || '')) {
+  if (!/image|img/.test(contentTypeOf(file))) {
     return res.status(400).json({ error: 'File is not an image!' });
   }
 
-  res.set('Content-Type', file.contentType);
+  res.set('Content-Type', contentTypeOf(file));
   bucket()
     .openDownloadStream(objectId)
     .on('error', () => res.status(500).end())
@@ -70,11 +74,11 @@ router.get('/image/name/:filename', async (req, res) => {
   if (!file) {
     return res.status(404).json({ error: 'File not found' });
   }
-  if (!/image|img/.test(file.contentType || '')) {
+  if (!/image|img/.test(contentTypeOf(file))) {
     return res.status(400).json({ error: 'File is not an image!' });
   }
 
-  res.set('Content-Type', file.contentType);
+  res.set('Content-Type', contentTypeOf(file));
   bucket()
     .openDownloadStreamByName(req.params.filename)
     .on('error', () => res.status(500).end())

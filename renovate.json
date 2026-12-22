@@ -2,5 +2,26 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "config:recommended"
+  ],
+  "lockFileMaintenance": {
+    "enabled": true
+  },
+  "osvVulnerabilityAlerts": true,
+  "kubernetes": {
+    "managerFilePatterns": ["/^deploy/.+\\.yaml$/"]
+  },
+  "packageRules": [
+    {
+      "description": "One PR for all non-major npm updates: separate ones conflict in the lock files",
+      "matchManagers": ["npm"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "npm non-major"
+    },
+    {
+      "description": "MongoDB stays on 8.0.x: another series needs its own upgrade path",
+      "matchManagers": ["kubernetes"],
+      "matchPackageNames": ["mongo"],
+      "allowedVersions": "/^8\\.0\\.\\d+$/"
+    }
   ]
 }
