@@ -14,12 +14,13 @@
         <p>Code: <code>{{ invite.code }}</code></p>
         <p>
           Oder als Link:
-          <a :href="link" class="router-links noMargin">{{ link }}</a>
+          <a :href="linkTo('Register', invite)" class="router-links noMargin">{{ linkTo('Register', invite) }}</a>
         </p>
-        <p>Gültig bis {{ validUntil }}. Der Code wird nur jetzt angezeigt.</p>
+        <p>Gültig bis {{ validUntil(invite) }}. Der Code wird nur jetzt angezeigt.</p>
       </div>
 
       <h4>Wer hat wen eingeladen?</h4>
+      <p>Passwort vergessen? Der Link gilt einmal und 24 Stunden lang.</p>
       <ul class="network">
         <li
           v-for="entry in network"
@@ -30,6 +31,13 @@
             :to="{ name: 'User', params: { username: entry.username } }"
             class="router-links noMargin"
           >{{ entry.username }}</router-link>
+          <button @click="createReset(entry)">Passwort-Link</button>
+          <div v-if="reset?.userId === entry._id" class="invite">
+            <p>
+              Link für {{ entry.username }}, gültig bis {{ validUntil(reset) }}:
+              <a :href="linkTo('ResetPassword', reset)" class="router-links noMargin">{{ linkTo('ResetPassword', reset) }}</a>
+            </p>
+          </div>
         </li>
       </ul>
     </div>
@@ -38,6 +46,7 @@
 
 <script>
 import InviteService from '../InviteService';
+import UserService from '../UserService';
 
 import { mapGetters } from 'vuex';
 
@@ -46,22 +55,13 @@ export default {
   data() {
     return {
       invite: null,
+      reset: null,
       users: [],
       error: '',
     };
   },
   computed: {
     ...mapGetters(['user']),
-    link() {
-      const { href } = this.$router.resolve({
-        name: 'Register',
-        query: { code: this.invite.code },
-      });
-      return new URL(href, window.location.href).href;
-    },
-    validUntil() {
-      return new Date(this.invite.expiresAt).toLocaleDateString('de-DE');
-    },
     // Everyone below the user who invited them, with their depth in the tree
     network() {
       const isRoot = user => user.invited_by === user._id;
@@ -89,6 +89,24 @@ export default {
     },
   },
   methods: {
+    linkTo(name, { code }) {
+      const { href } = this.$router.resolve({ name, query: { code } });
+      return new URL(href, window.location.href).href;
+    },
+    validUntil({ expiresAt }) {
+      return new Date(expiresAt).toLocaleString('de-DE', {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      });
+    },
+    async createReset({ _id }) {
+      this.error = '';
+      try {
+        this.reset = { userId: _id, ...(await UserService.createReset(_id)) };
+      } catch (err) {
+        this.error = err.message;
+      }
+    },
     async createInvite() {
       this.error = '';
       try {

@@ -9,7 +9,9 @@ const {
   endSession,
   endAllSessions,
   requireLogin,
+  requireAdmin,
 } = require('../../auth');
+const { createReset, takeReset, deleteResets } = require('../../passwordReset');
 const push = require('../../push/push');
 const rateLimit = require('../../rateLimit');
 
@@ -55,6 +57,20 @@ const ownAccount = [
 
 const updateUser = (user, patch) =>
   User.findByIdAndUpdate(user._id, patch, { returnDocument: 'after' });
+
+// Sets the password and ends every session and reset link of the user.
+const setPassword = async (id, password) => {
+  const user = await User.findByIdAndUpdate(
+    id,
+    { password: await hashPassword(password) },
+    { returnDocument: 'after' },
+  );
+  if (user) {
+    await endAllSessions(user);
+    await deleteResets(user);
+  }
+  return user;
+};
 
 // @route   GET api/users
 // @desc    Get All Users, without private data
@@ -165,13 +181,42 @@ router.post(
 // @desc    Change the password and log out every other device
 // @access  Own account
 router.patch('/:id/password', ownAccount, newPassword, validate, async (req, res) => {
-  const user = await updateUser(req.user, {
-    password: await hashPassword(req.body.password1),
-  });
-  await endAllSessions(user);
+  const user = await setPassword(req.user._id, req.body.password1);
   await startSession(res, user);
   res.status(200).json(user);
 });
+
+// @route   POST api/users/:id/reset
+// @desc    Create a one-time code to set a new password
+// @access  Admin
+router.post('/:id/reset', requireAdmin, async (req, res) => {
+  const user = await User.findById(req.params.id);
+  if (!user) {
+    return res.status(404).json({ success: false, error: 'No such user' });
+  }
+  return res.status(201).json(await createReset(user));
+});
+
+// @route   POST api/users/reset
+// @desc    Set a new password and log in
+// @access  With a reset code
+router.post(
+  '/reset',
+  body('code').isString().withMessage('Code is required!'),
+  newPassword,
+  validate,
+  async (req, res) => {
+    const id = await takeReset(req.body.code);
+    const user = id && (await setPassword(id, req.body.password1));
+    if (!user) {
+      return res.status(403).json({ success: false, errors: ['Wrong reset code'] });
+    }
+
+    loginLimit.reset(user.id);
+    await startSession(res, user);
+    return res.status(200).json(user);
+  },
+);
 
 // @route   PATCH api/users/:id/description
 // @desc    Change the description

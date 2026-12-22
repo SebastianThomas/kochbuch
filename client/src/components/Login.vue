@@ -35,6 +35,7 @@
         <button @click="performLogin" class="login">Login</button>
       </table>Noch kein Konto?
       <router-link :to="{ name: 'Register' }" class="router-links noMarginExceptRight">Hier</router-link>registrieren.
+      <p>Passwort vergessen? Der Betreiber dieser Seite kann Ihnen einen Link für ein neues schicken.</p>
     </div>
   </div>
 </template>

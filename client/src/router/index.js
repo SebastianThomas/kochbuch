@@ -11,6 +11,7 @@ import UpdatePassword from '../components/updateUser/UpdatePassword.vue';
 import UpdateDescription from '../components/updateUser/UpdateDescription.vue';
 import User from '../components/users/User.vue';
 import Invites from '../components/Invites.vue';
+import ResetPassword from '../components/ResetPassword.vue';
 
 import SearchRecipes from '../recipes/SearchRecipes.vue';
 import BrowseRecipes from '../recipes/BrowseRecipes.vue';
@@ -60,6 +61,11 @@ const routes = [
     path: '/invites',
     name: 'Invites',
     component: Invites,
+  },
+  {
+    path: '/reset',
+    name: 'ResetPassword',
+    component: ResetPassword,
   },
   {
     path: '/update',

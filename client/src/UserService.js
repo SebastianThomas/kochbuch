@@ -38,6 +38,21 @@ class UserService {
     return axios.patch(`${url}${id}/password`, { password1, password2 });
   }
 
+  // Admins only: a one-time code for a user who forgot the password
+  static async createReset(id) {
+    const { data } = await axios.post(`${url}${id}/reset`);
+    return data;
+  }
+
+  static async resetPassword(code, password1, password2) {
+    const { data } = await axios.post(`${url}reset`, {
+      code,
+      password1,
+      password2,
+    });
+    return data;
+  }
+
   static updateDescription(id, description) {
     return axios.patch(`${url}${id}/description`, {
       description: description.trim(),
