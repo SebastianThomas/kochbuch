@@ -61,4 +61,7 @@ if (process.env.NODE_ENV === 'production') {
 
 const port = process.env.PORT || 5000;
 
-app.listen(port, () => console.log(`Server started on port ${port}`));
+app.listen(port, (err) => {
+  if (err) throw err; // Express 5 passes errors such as a used port in here
+  console.log(`Server started on port ${port}`);
+});
