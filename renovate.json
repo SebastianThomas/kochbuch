@@ -18,6 +18,12 @@
       "groupName": "npm non-major"
     },
     {
+      "description": "Raise overrides in package.json: npm refuses lock-file-only updates of them",
+      "matchManagers": ["npm"],
+      "matchDepTypes": ["overrides"],
+      "rangeStrategy": "bump"
+    },
+    {
       "description": "MongoDB stays on 8.0.x: another series needs its own upgrade path",
       "matchManagers": ["kubernetes"],
       "matchPackageNames": ["mongo"],
